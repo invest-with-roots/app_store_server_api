@@ -112,6 +112,10 @@ module AppStoreServerApi
       http.read_timeout = timeout
       http.use_ssl = true
       http.verify_mode = OpenSSL::SSL::VERIFY_PEER
+      # Apple's App Store Server API hosts negotiate TLS 1.3 (and ML-KEM hybrid
+      # key exchange when the local OpenSSL is 3.5+). Refuse anything older so a
+      # downgrade can't put the bearer JWT on a TLS 1.2 connection.
+      http.min_version = OpenSSL::SSL::TLS1_3_VERSION
 
       request = (http_method == :get) ? Net::HTTP::Get.new(uri.request_uri) : Net::HTTP::Post.new(uri.request_uri)
       request.initialize_http_header headers || request_headers

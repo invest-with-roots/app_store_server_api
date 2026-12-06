@@ -136,6 +136,21 @@ RSpec.describe AppStoreServerApi::Client do
     end
   end
 
+  describe "transport security" do
+    it "requires TLS 1.3 with peer verification" do
+      http = Net::HTTP.new("api.storekit-sandbox.itunes.apple.com", 443)
+      allow(Net::HTTP).to receive(:new).and_return(http)
+      allow(http).to receive(:request).and_return(fake_response.new("200", "{}"))
+
+      client.send(:perform_request, "https://api.storekit-sandbox.itunes.apple.com/inApps/v1/history/1",
+        http_method: :get, headers: {}, params: nil, timeout: 5)
+
+      expect(http.use_ssl?).to be(true)
+      expect(http.verify_mode).to eq(OpenSSL::SSL::VERIFY_PEER)
+      expect(http.min_version).to eq(OpenSSL::SSL::TLS1_3_VERSION)
+    end
+  end
+
   describe "#get_verified_transaction_info" do
     it "fetches, verifies, and returns the decoded transaction" do
       allow(client).to receive(:get_transaction_info)
